@@ -145,6 +145,9 @@ void ACRTTV::ResetPlayer()
 
 void ACRTTV::ZoomPlayerIn(ASHGPlayer* NewPlayer)
 {
+	if (bIsZoomed)
+		return;
+	
 	bIsZoomed = true;
 	Player = NewPlayer;
 	
