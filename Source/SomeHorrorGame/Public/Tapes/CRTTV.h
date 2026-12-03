@@ -7,6 +7,14 @@
 #include "Interaction/Interactable.h"
 #include "CRTTV.generated.h"
 
+UENUM(BlueprintType)
+enum class ETVState : uint8
+{
+	Idle,
+	Initializing,
+	Playing
+};
+
 class AVHSTape;
 
 UCLASS()
@@ -51,6 +59,15 @@ public:
 	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<AVHSTape> CurrentTape;
 	
+	UPROPERTY(BlueprintReadOnly)
+	ETVState State;
+	
+	UPROPERTY(EditAnywhere)
+	int ScreenMatIndex = 2;
+	
+	UPROPERTY(BlueprintReadOnly)
+	TObjectPtr<UMaterialInstanceDynamic> ScreenMID;
+	
 	UPROPERTY(EditDefaultsOnly)
 	TObjectPtr<class UMediaPlayer> MediaPlayer;
 protected:
@@ -68,4 +85,8 @@ public:
 	
 	void ZoomPlayerIn(ASHGPlayer* NewPlayer);
 	
+	void SetState(ETVState NewState);
+	
+	UFUNCTION()
+	void OnMediaOpened(FString OpenedUrl);
 };

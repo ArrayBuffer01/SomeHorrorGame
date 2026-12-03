@@ -41,10 +41,16 @@ void ACRTTV::BeginPlay()
 {
 	Super::BeginPlay();
 	
+	ScreenMID = TVMesh->CreateDynamicMaterialInstance(ScreenMatIndex);
+	
 	if (IsValid(MediaPlayer))
 	{
-		MediaPlayer->OnEndReached.AddDynamic(this, &ACRTTV::OnMediaFinished);	
+		MediaPlayer->PlayOnOpen = false;
+		MediaPlayer->OnEndReached.AddDynamic(this, &ACRTTV::OnMediaFinished);
+		MediaPlayer->OnMediaOpened.AddDynamic(this, &ACRTTV::OnMediaOpened);
 	}
+	
+	SetState(ETVState::Idle);
 }
 
 void ACRTTV::OnMediaFinished()
@@ -54,12 +60,18 @@ void ACRTTV::OnMediaFinished()
 
 void ACRTTV::EjectTape()
 {
+	if (IsValid(MediaPlayer))
+	{
+		MediaPlayer->Close();
+	}
+	
 	if (IsValid(Player))
 	{
 		ResetPlayer();
 	}
 	
 	CurrentTape = nullptr;
+	SetState(ETVState::Idle);
 }
 
 // Called every frame
@@ -75,13 +87,13 @@ void ACRTTV::InsertTape(AVHSTape* Tape)
 	{
 		CurrentTape = Tape;
 		MediaPlayer->OpenSource(CurrentTape->TapeVideoSource);
-		MediaPlayer->Play();
+		SetState(ETVState::Initializing);
 	}
 }
 
 void ACRTTV::Interact_Implementation(AActor* Interactor, UPrimitiveComponent* Component)
 {
-	if (ASHGPlayer* TargetPlayer = Cast<ASHGPlayer>(Interactor))
+	/*if (ASHGPlayer* TargetPlayer = Cast<ASHGPlayer>(Interactor))
 	{
 		if (!bIsZoomed)
 		{
@@ -91,7 +103,7 @@ void ACRTTV::Interact_Implementation(AActor* Interactor, UPrimitiveComponent* Co
 		{
 			ResetPlayer();
 		}
-	}
+	}*/
 }
 
 bool ACRTTV::CanInteract_Implementation(AActor* Interactor, UPrimitiveComponent* Component) const
@@ -138,10 +150,28 @@ void ACRTTV::ZoomPlayerIn(ASHGPlayer* NewPlayer)
 	
 	Player->DisableMovementCompletely();
 	Player->HideCrosshair();
-	
 }
 
 bool ACRTTV::CanApply_Implementation(AActor* Interactor, AItem* Item, UPrimitiveComponent* Component)
 {
 	return Item->IsA(AVHSTape::StaticClass());
+}
+
+void ACRTTV::SetState(ETVState NewState)
+{
+	State = NewState;
+	
+	if (ScreenMID)
+	{
+		ScreenMID->SetScalarParameterValue(TEXT("VideoAlpha"), State == ETVState::Playing ? 1.f : 0.f);
+	}
+}
+
+void ACRTTV::OnMediaOpened(FString OpenedUrl)
+{
+	if (State == ETVState::Initializing)
+	{
+		MediaPlayer->Play();
+		SetState(ETVState::Playing);
+	}
 }
