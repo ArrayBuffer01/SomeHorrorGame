@@ -147,9 +147,18 @@ void ASHGPlayer::DropItem(const FInputActionValue& Value)
 			EDetachmentRule::KeepWorld,
 			true
 		);
-
-		CurrItem->SetActorEnableCollision(true);
+		
 		CurrItem->DetachFromActor(DetachmentRules);
+		CurrItem->SetActorEnableCollision(true);
+		
+		if (UPrimitiveComponent* ItemRoot = Cast<UPrimitiveComponent>(CurrItem->GetRootComponent()))
+		{
+			ItemRoot->IgnoreActorWhenMoving(this, true);
+			CurrItem->SetActorLocation(Camera->GetComponentLocation(), false, nullptr, ETeleportType::TeleportPhysics);
+			CurrItem->SetActorLocation(ItemHolderComponent->GetComponentLocation(), true);
+			ItemRoot->IgnoreActorWhenMoving(this, false);
+		}
+		
 		CurrItem->ReleaseItem();
 	}
 }
