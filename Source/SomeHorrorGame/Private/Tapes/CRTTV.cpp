@@ -8,6 +8,7 @@
 #include "Interaction/Item.h"
 #include "FileMediaSource.h"
 #include "MediaPlayer.h"
+#include "Kismet/GameplayStatics.h"
 #include "Player/SHGPlayer.h"
 
 // Sets default values
@@ -131,6 +132,11 @@ void ACRTTV::ResetPlayer()
 		PC->SetViewTargetWithBlend(PC->GetPawn(), 1.f, VTBlend_EaseInOut, 2.f);
 	}
 	
+	if (FocusSoundMix)
+	{
+		UGameplayStatics::PopSoundMixModifier(this, FocusSoundMix);
+	}
+	
 	Player->EnableMovementCompletely();
 	Player->ShowCrosshair();
 	
@@ -145,6 +151,11 @@ void ACRTTV::ZoomPlayerIn(ASHGPlayer* NewPlayer)
 	if (APlayerController* PC = Cast<APlayerController>(Player->GetController()))
 	{
 		PC->SetViewTargetWithBlend(this, 1.f, VTBlend_EaseInOut, 2.f);
+	}
+	
+	if (FocusSoundMix)
+	{
+		UGameplayStatics::PushSoundMixModifier(this, FocusSoundMix);
 	}
 	
 	Player->DisableMovementCompletely();

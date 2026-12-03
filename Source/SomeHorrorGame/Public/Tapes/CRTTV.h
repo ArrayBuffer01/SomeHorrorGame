@@ -68,7 +68,10 @@ public:
 	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<UMaterialInstanceDynamic> ScreenMID;
 	
-	UPROPERTY(EditDefaultsOnly)
+	UPROPERTY(EditAnywhere, Category = "TV|Sound")
+	TObjectPtr<USoundMix> FocusSoundMix;
+	
+	UPROPERTY(EditDefaultsOnly, Category = "TV|Media")
 	TObjectPtr<class UMediaPlayer> MediaPlayer;
 protected:
 	// Called when the game starts or when spawned
