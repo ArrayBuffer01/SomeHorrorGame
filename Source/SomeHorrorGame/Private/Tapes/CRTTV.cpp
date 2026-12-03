@@ -78,7 +78,6 @@ void ACRTTV::EjectTape()
 void ACRTTV::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-
 }
 
 void ACRTTV::InsertTape(AVHSTape* Tape)

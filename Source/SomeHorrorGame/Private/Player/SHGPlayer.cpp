@@ -391,6 +391,7 @@ void ASHGPlayer::DisableMovementCompletely()
 	bCanMove = false;
 	bCanLook = false;
 	bInteractionEnabled = false;
+	bCanJump = false;
 }
 
 void ASHGPlayer::EnableMovementCompletely()
@@ -398,6 +399,7 @@ void ASHGPlayer::EnableMovementCompletely()
 	bCanMove = true;
 	bCanLook = true;
 	bInteractionEnabled = true;
+	bCanJump = true;
 }
 
 void ASHGPlayer::UpdateCameraJuice(float DeltaTime)
