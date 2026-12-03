@@ -17,7 +17,7 @@ class SOMEHORRORGAME_API ADoor : public AActor, public IInteractable
 public:	
 	// Sets default values for this actor's properties
 	ADoor();
-
+	
 public:
 	// Components
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
@@ -31,7 +31,7 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	bool bIsLocked;
-
+	
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;

@@ -19,6 +19,7 @@ class SOMEHORRORGAME_API ASHGPlayer : public ACharacter
 public:
 	// Sets default values for this character's properties
 	ASHGPlayer();
+	virtual void Jump() override;
 public:
 	// Components
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
@@ -29,7 +30,8 @@ public:
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
-
+private:
+	void UpdateCameraJuice(float DeltaTime);
 public:	
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;
@@ -85,6 +87,21 @@ public:
 
 	UFUNCTION(BlueprintImplementableEvent, Category = "Init")
 	void OnPlayerInitialized();
+
+	UFUNCTION(BlueprintCallable)
+	void EnableMovementCompletely();
+	
+	UFUNCTION(BlueprintCallable)
+	void DisableMovementCompletely();
+	
+	UFUNCTION(BlueprintImplementableEvent)
+	void HideCrosshair();
+	
+	UFUNCTION(BlueprintImplementableEvent)
+	void ShowCrosshair();
+	
+	virtual void OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
+	virtual void OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
 public:
 	// Movement speed properties
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Speed")
@@ -113,7 +130,34 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Movement")
 	bool bCanCrouch;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Movement")
+	bool bInteractionEnabled;
 
+	// Head bobbing properties
+	UPROPERTY(EditAnywhere, Category = "Camera|Head Bob")
+	float BobAmplitude;
+
+	UPROPERTY(EditAnywhere, Category = "Camera|Head Bob")
+	float StepDistance;
+
+	UPROPERTY(EditAnywhere, Category = "Camera|Strafe Tilt")
+	float StrafeRollDegrees;
+
+	UPROPERTY(EditAnywhere, Category = "Camera|Sprint")
+	float SprintFOVBonus;
+
+	UPROPERTY(EditAnywhere, Category = "Camera|Crouch")
+	float CrouchCameraInterpSpeed;
+	
+	// Internal props
+	FVector BaseCameraLocation;
+	float BaseFOV;
+	float BobPhase;
+	float BobBlend;
+	float CurrentRoll;
+	float CrouchCameraOffset;
+	
 	// Interaction properties
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "Interaction")
 	TObjectPtr<AActor> CurrentInteractable;

@@ -10,6 +10,7 @@
 #include "Interaction/Item.h"
 #include "Interaction/Interactable.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Perception/AISense_Hearing.h"
 
 // Sets default values
 ASHGPlayer::ASHGPlayer()
@@ -42,11 +43,31 @@ ASHGPlayer::ASHGPlayer()
 	bCanLook = true;
 	bCanMove = true;
 	bCanCrouch = true;
+	bInteractionEnabled = true;
 
 	// Set default movement properties
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	GetCharacterMovement()->MaxWalkSpeedCrouched = CrouchSpeed;
 	GetCharacterMovement()->NavAgentProps.bCanCrouch = true;
+	
+	GetCharacterMovement()->MaxAcceleration = 1200.f;
+	GetCharacterMovement()->BrakingDecelerationWalking = 1400.f;
+	GetCharacterMovement()->GroundFriction = 6.f;
+	
+	
+	
+	// Initialize default headbob values
+	BobAmplitude = 3.5f;
+	StepDistance = 150.f;
+	StrafeRollDegrees = 1.5f;
+	SprintFOVBonus = 6.f;
+	CrouchCameraInterpSpeed = 10.f;
+	
+	BaseFOV = Camera->FieldOfView;
+	BobPhase = 0.f;
+	BobBlend = 0.f;
+	CurrentRoll = 0.f;
+	CrouchCameraOffset = 0.f;
 }
 
 // Called when the game starts or when spawned
@@ -54,6 +75,9 @@ void ASHGPlayer::BeginPlay()
 {
 	Super::BeginPlay();
 
+	BaseCameraLocation = Camera->GetRelativeLocation();
+	BaseFOV = Camera->FieldOfView;
+	
 	if (StarterItem)
 	{
 		const bool bSuccess = AddItem(StarterItem);
@@ -109,6 +133,9 @@ void ASHGPlayer::SelectItem(AItem* Item)
 
 void ASHGPlayer::DropItem(const FInputActionValue& Value)
 {
+	if (!bInteractionEnabled)
+		return;
+	
 	AItem* CurrItem = InventoryComponent->CurrentItem;
 	
 	if (CurrItem)
@@ -132,7 +159,11 @@ void ASHGPlayer::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	CheckInteractable();
+	
+	if (bInteractionEnabled)
+		CheckInteractable();
+	
+	UpdateCameraJuice(DeltaTime);
 }
 
 // Called to bind functionality to input
@@ -218,6 +249,12 @@ void ASHGPlayer::MoveVertical(const FInputActionValue& Value)
 	}
 }
 
+void ASHGPlayer::Jump()
+{
+	if (bCanJump)
+		Super::Jump();
+}
+
 void ASHGPlayer::Look(const FInputActionValue& Value)
 {
 	if (!bCanLook) return;
@@ -266,7 +303,14 @@ void ASHGPlayer::UseItem(const FInputActionValue& Value)
 {
 	if (InventoryComponent->CurrentItem)
 	{
-		InventoryComponent->CurrentItem->Use(this);
+		if (CurrentInteractable && IInteractable::Execute_CanApply(CurrentInteractable, this, InventoryComponent->CurrentItem, CurrentInteractableComponent))
+		{
+			IInteractable::Execute_OnItemApply(CurrentInteractable, this, InventoryComponent->CurrentItem, CurrentInteractableComponent);
+		}
+		else
+		{
+			InventoryComponent->CurrentItem->Use(this);
+		}
 	}
 }
 
@@ -286,7 +330,7 @@ void ASHGPlayer::EndSprint(const FInputActionValue & Value)
 
 void ASHGPlayer::Interact(const FInputActionValue& Value)
 {
-	if (IsValid(CurrentInteractable))
+	if (IsValid(CurrentInteractable) && bInteractionEnabled)
 	{
 		IInteractable::Execute_Interact(CurrentInteractable, this, CurrentInteractableComponent);
 	}
@@ -340,4 +384,60 @@ void ASHGPlayer::CheckInteractable()
 
 		OnInteractableFocusChanged(CurrentInteractable);
 	}
+}
+
+void ASHGPlayer::DisableMovementCompletely()
+{
+	bCanMove = false;
+	bCanLook = false;
+	bInteractionEnabled = false;
+}
+
+void ASHGPlayer::EnableMovementCompletely()
+{
+	bCanMove = true;
+	bCanLook = true;
+	bInteractionEnabled = true;
+}
+
+void ASHGPlayer::UpdateCameraJuice(float DeltaTime)
+{
+	const float Speed2D = GetVelocity().Size2D();
+	const bool bGrounded = GetCharacterMovement()->IsMovingOnGround();
+
+	BobBlend = FMath::FInterpTo(BobBlend, (bGrounded && Speed2D > 10.f) ? 1.f : 0.f, DeltaTime, 8.f);
+	BobPhase += (Speed2D * DeltaTime / StepDistance) * PI;
+
+	const float Amp = BobAmplitude * BobBlend * (bIsCrouched ? 0.5f : 1.f) * (bIsSprinting ? 1.6f : 1.f);
+	const FVector BobOffset(0.f,
+							FMath::Sin(BobPhase) * Amp * 0.6f,
+						   -FMath::Abs(FMath::Sin(BobPhase)) * Amp);
+
+	CrouchCameraOffset = FMath::FInterpTo(CrouchCameraOffset, 0.f, DeltaTime, CrouchCameraInterpSpeed);
+	Camera->SetRelativeLocation(BaseCameraLocation + BobOffset + FVector(0.f, 0.f, CrouchCameraOffset));
+
+	const float RightSpeed = FVector::DotProduct(GetVelocity(), GetActorRightVector());
+	CurrentRoll = FMath::FInterpTo(CurrentRoll, (RightSpeed / RunSpeed) * StrafeRollDegrees, DeltaTime, 6.f);
+	if (Controller)
+	{
+		FRotator ControlRot = Controller->GetControlRotation();
+		ControlRot.Roll = CurrentRoll;
+		Controller->SetControlRotation(ControlRot);
+	}
+
+	const bool bReallySprinting = bIsSprinting && Speed2D > WalkSpeed * 1.1f;
+	Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView,
+						   BaseFOV + (bReallySprinting ? SprintFOVBonus : 0.f), DeltaTime, 6.f));
+}
+
+void ASHGPlayer::OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
+{
+	Super::OnStartCrouch(HalfHeightAdjust, ScaledHalfHeightAdjust);
+	CrouchCameraOffset += ScaledHalfHeightAdjust;
+}
+
+void ASHGPlayer::OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
+{
+	Super::OnEndCrouch(HalfHeightAdjust, ScaledHalfHeightAdjust);
+	CrouchCameraOffset -= ScaledHalfHeightAdjust;
 }

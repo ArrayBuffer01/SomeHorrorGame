@@ -19,6 +19,9 @@ void ACodePad::ResetInput()
 
 void ACodePad::Input(FString Character)
 {
+	if (bSolved)
+		return;
+	
 	const int Index = CurrentInput.Len();
 	
 	if (!CorrectCode.IsValidIndex(Index))
@@ -39,7 +42,7 @@ void ACodePad::Input(FString Character)
 	}
 
 	CurrentInput += Character;
-	CheckInput();		
+	CheckInput();
 }
 
 void ACodePad::CheckInput()
@@ -54,9 +57,13 @@ void ACodePad::CheckInput()
 	}
 }
 
+void ACodePad::BeginPlay()
+{
+	Super::BeginPlay();
+}
+
 void ACodePad::Interact_Implementation(AActor* Interactor, UPrimitiveComponent* Component)
 {
 	// TODO: check which component was interacted with and based on that add the char/number that corresponds to it
-	
-	Input("0"); // Done in BP now.
+	// Done in BP now
 }

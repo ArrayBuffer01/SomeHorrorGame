@@ -17,3 +17,13 @@ void IInteractable::OnFocusStart_Implementation(AActor* Interactor, UPrimitiveCo
 
 void IInteractable::OnFocusEnd_Implementation(AActor * Interactor, UPrimitiveComponent * Component)
 {}
+
+void IInteractable::OnItemApply_Implementation(AActor* Interactor, AItem* Item, UPrimitiveComponent* Component)
+{
+	
+}
+
+bool IInteractable::CanApply_Implementation(AActor* Interactor, AItem* Item, UPrimitiveComponent* Component)
+{
+	return false;
+}

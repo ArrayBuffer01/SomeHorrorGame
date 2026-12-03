@@ -13,6 +13,8 @@ class UInteractable : public UInterface
 	GENERATED_BODY()
 };
 
+class AItem;
+
 /**
  * 
  */
@@ -36,4 +38,13 @@ public:
 	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Interaction")
 	void OnFocusEnd(AActor* Interactor, UPrimitiveComponent* Component);
 	virtual void OnFocusEnd_Implementation(AActor* Interactor, UPrimitiveComponent* Component);
+	
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Interaction")
+	void OnItemApply(AActor* Interactor, AItem* Item, UPrimitiveComponent* Component);
+	virtual void OnItemApply_Implementation(AActor* Interactor, AItem* Item, UPrimitiveComponent* Component);
+	
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Interaction")
+	bool CanApply(AActor* Interactor, AItem* Item, UPrimitiveComponent* Component);
+	virtual bool CanApply_Implementation(AActor* Interactor, AItem* Item, UPrimitiveComponent* Component);
+	
 };

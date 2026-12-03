@@ -6,6 +6,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "MovableComponent.generated.h"
 
+
 UENUM(BlueprintType)
 enum class EMovableState : uint8
 {
@@ -14,6 +15,8 @@ enum class EMovableState : uint8
 	Opening,
 	Closing
 };
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnMovableStateChanged, EMovableState, NewState);
 
 /**
  * 
@@ -44,9 +47,15 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Movement")
 	float MoveDuration;
 
+	UPROPERTY(EditAnywhere, Category = "Movement")
+	float EaseExponent;
+	
 	UPROPERTY(BlueprintReadOnly)
 	EMovableState State;
+	
+	UPROPERTY(BlueprintAssignable)
+	FOnMovableStateChanged OnMovableStateChanged;
 private:
-	float m_fAlpha = 0.f;
-	float m_fTargetAlpha = 0.f;
+	float Alpha = 0.f;
+	float TargetAlpha = 0.f;
 };

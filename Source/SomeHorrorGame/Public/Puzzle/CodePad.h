@@ -24,7 +24,9 @@ public:
 	void Input(FString Character);
 
 	virtual void Interact_Implementation(AActor* Interactor, UPrimitiveComponent* Component) override;
-
+	
+	virtual void BeginPlay() override;
+	
 	void CheckInput();
 public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
